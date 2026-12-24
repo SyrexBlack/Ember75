@@ -1,0 +1,81 @@
+--- RC3/panel.c
++++ RC4-AMD/panel.c
+@@ -22,7 +22,7 @@
+     u16 ttl;
+     u16 armed,locked;
+     u8 active, return_home, setup, i, task;
+-    u8 wanted[4], shown[4], drawing;
++    u8 wanted[4], shown[4], drawing, starts, exits, events;
+ } State;
+ static State s;
+ #define ARMED 0xA72Du
+@@ -38,7 +38,7 @@
+     return sum==display_sum;
+ }
+ static void leave(void) {
+-    if (s.active) s.return_home=1;
++    if (s.active) {s.return_home=1; s.exits++;}
+     s.armed=0;
+     s.active=0;
+     s.ttl=0;
+@@ -55,7 +55,7 @@
+         }
+         u8 buf[12];
+         for(unsigned i=0;i<12;i++)buf[i]=p[i];
+-        u8 valid=buf[2]==3 && buf[3]==0 && buf[4]=='P' && buf[5]=='C' && buf[6]<=4;
++        u8 valid=buf[2]==3 && buf[3]==0 && buf[4]=='P' && buf[5]=='C' && buf[6]<=5;
+         for(unsigned i=0;i<4;i++) if(buf[8+i]>(buf[6]==1?(i==3?150:100):0)) valid=0;
+         for(unsigned i=12;i<64;i++) if(p[i]) valid=0;
+         if(valid && buf[6]==3 && (s.locked || !intact())) {
+@@ -64,17 +64,23 @@
+         if(valid && buf[6]==1 && (!enabled() || READY!=1 || SCREEN!=1))valid=0;
+         if(valid) {
+             if(buf[6]==4) {leave(); s.locked=LOCKED;}
+-            else if(buf[6]==3) {s.armed=ARMED; s.ttl=3000;}
++            else if(buf[6]==3) {s.armed=ARMED; s.ttl=60000;}
+             else if(!buf[6]) leave();
+             else if(buf[6]==1) {
+                 if(!s.active) {
+-                    s.setup=0; s.task=0; s.i=0;
++                    s.starts++; s.setup=0; s.task=0; s.i=0;
+                     for(unsigned i=0;i<4;i++)s.shown[i]=255;
+                 }
+                 for(unsigned i=0;i<4;i++)s.wanted[i]=buf[8+i];
+-                s.active=1; s.return_home=0; s.ttl=3000;
++                s.active=1; s.return_home=0; s.ttl=60000;
+             }
+-            p[12]='P'; p[13]='C'; p[14]='0'; p[15]='3';
++            if(buf[6]==5) {
++                p[16]=s.active; p[17]=s.setup; p[18]=s.starts; p[19]=s.exits;
++                p[20]=s.events; p[21]=READY; p[22]=SCREEN;
++                p[23]=s.ttl; p[24]=s.ttl>>8;
++                for(unsigned j=0;j<4;j++)p[25+j]=s.shown[j];
++            }
++            p[12]='P'; p[13]='C'; p[14]='0'; p[15]='4';
+         }
+         *(volatile u16*)0x200000ca=0; /* reset the stock transfer watchdog */
+         p[3]=valid?1:255;
+@@ -153,19 +159,11 @@
+         CALL(0x104e0);
+         return;
+     }
+-    /* Only suppress background refresh on the idle home page. */
++    /* While the PC owns the home page, discard queued UI redraws.
++       Stop, timeout and device mode changes restore stock handling. */
+     volatile u8 *queue=(volatile u8*)0x20000234;
+-    if(queue[1]!=queue[2]) {
+-        u8 head=queue[2];
+-        if(head>=50) {leave();return;}
+-        u8 event=BYTE(0x200021a8u+head);
+-        if(event!=14) {
+-            leave();
+-            CALL(0x104e0);
+-            return;
+-        }
+-        queue[2]=head==49?0:head+1;
+-    }
++    u8 tail=queue[1];
++    if(tail<50 && queue[2]!=tail) {queue[2]=tail; s.events++;}
+     if(CTX==0)draw();
+ }
+ void painter(void) {

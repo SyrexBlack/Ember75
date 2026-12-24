@@ -1,0 +1,177 @@
+/* AULA S75 Pro V1.10, experimental display extension. ARMv6-M Thumb, AAPCS.
+   All stock addresses are from the bcc5f633... firmware, not the Windows EXE.
+   The scatter loader clears State above the initial stack pointer. */
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+#define BYTE(a) (*(volatile u8 *)(a))
+#define CALL(a) ((void (*)(void))((a) | 1u))()
+#define CTX BYTE(0x200000bc)
+#define FLAGS BYTE(0x2000003c)
+#define SCREEN BYTE(0x20000239)
+#define READY BYTE(0x200002b4)
+#define BG 0x0862
+#define TRACK 0x21a5
+#define WHITE 0xffbd
+
+typedef void (*Fill)(u32,u32,u32,u32,u32);
+typedef void (*Glyph)(u32,u32,u32,u32,u32,u32,u32);
+#define fill ((Fill)0x7d8f)
+#define glyph ((Glyph)0x12829)
+typedef struct {
+    u16 ttl;
+    u16 armed,locked;
+    u8 active, return_home, setup, i, task;
+    u8 wanted[4], shown[4], drawing, starts, exits, events;
+} State;
+static State s;
+#define ARMED 0xA72Du
+#define LOCKED 0xD51Eu
+static int enabled(void) {return s.armed==ARMED && s.locked==0;}
+_Static_assert(sizeof(State)<=32,"state exceeds the scatter loader reservation");
+
+extern const u8 __display_start[], __display_end[];
+__attribute__((section(".guardword"),used)) const volatile u32 display_sum=0x52433221u;
+static int intact(void) {
+    u32 sum=0;
+    for(const volatile u8 *p=__display_start;p<__display_end;p++) sum+=*p;
+    return sum==display_sum;
+}
+static void leave(void) {
+    if (s.active) {s.return_home=1; s.exits++;}
+    s.armed=0;
+    s.active=0;
+    s.ttl=0;
+}
+
+/* One outstanding SET/GET pair. Idle transfers only. The host serializes
+   the complete exchange with RGB. Query and stop carry zero sensor bytes. */
+void poll(void) {
+    volatile u8 *p=(volatile u8*)0x2000135c;
+    if (CTX==0 && !(BYTE(0x200000c1)&16) && p[0]==4 && p[1]==0x7d) {
+        if(!(FLAGS&1)) {
+            if(FLAGS&2) FLAGS &= ~2u;
+            return;
+        }
+        u8 buf[12];
+        for(unsigned i=0;i<12;i++)buf[i]=p[i];
+        u8 valid=buf[2]==3 && buf[3]==0 && buf[4]=='P' && buf[5]=='C' && buf[6]<=5;
+        for(unsigned i=0;i<4;i++) if(buf[8+i]>(buf[6]==1?(i==3?150:100):0)) valid=0;
+        for(unsigned i=12;i<64;i++) if(p[i]) valid=0;
+        if(valid && buf[6]==3 && (s.locked || !intact())) {
+            leave(); s.locked=LOCKED; valid=0;
+        }
+        if(valid && buf[6]==1 && (!enabled() || READY!=1 || SCREEN!=1))valid=0;
+        if(valid) {
+            if(buf[6]==4) {leave(); s.locked=LOCKED;}
+            else if(buf[6]==3) {s.armed=ARMED; s.ttl=60000;}
+            else if(!buf[6]) leave();
+            else if(buf[6]==1) {
+                if(!s.active) {
+                    s.starts++; s.setup=0; s.task=0; s.i=0;
+                    for(unsigned i=0;i<4;i++)s.shown[i]=255;
+                }
+                for(unsigned i=0;i<4;i++)s.wanted[i]=buf[8+i];
+                s.active=1; s.return_home=0; s.ttl=60000;
+            }
+            if(buf[6]==5) {
+                p[16]=s.active; p[17]=s.setup; p[18]=s.starts; p[19]=s.exits;
+                p[20]=s.events; p[21]=READY; p[22]=SCREEN;
+                p[23]=s.ttl; p[24]=s.ttl>>8;
+                for(unsigned j=0;j<4;j++)p[25+j]=s.shown[j];
+            }
+            p[12]='P'; p[13]='C'; p[14]='0'; p[15]='4';
+        }
+        *(volatile u16*)0x200000ca=0; /* reset the stock transfer watchdog */
+        p[3]=valid?1:255;
+        FLAGS &= ~3u;
+        return;
+    }
+    CALL(0x45fe);
+    if(CTX==5)leave();
+}
+void tick(void) {
+    CALL(0x4646);
+    if(enabled() && s.ttl && !--s.ttl)leave();
+}
+
+static const u16 accent[]={0xff0a,0xfd46,0xfb87,0xfa6a};
+static const char labels[4][5]={"CPU ","RAM ","GPU ","TEMP"};
+static const char title[]="PC MONITOR";
+__attribute__((noinline,section(".display"))) static void draw(void) {
+    /* At most one glyph, one strip of background, or a bar per pass. */
+    unsigned a=s.setup;
+    if(a<80) {
+        fill(BG,0,a*3,134,a*3+2);
+        s.setup++;
+        return;
+    }
+    if(a<90) {
+        glyph(22+10*(a-80),5,title[a-80],WHITE,BG,16,0);
+        s.setup++;
+        return;
+    }
+    if(a==90) {
+        fill(0xfe23,7,10,12,15);
+        fill(TRACK,6,25,128,25);
+        s.setup++;
+        return;
+    }
+    if(a<115) {
+        unsigned row=(a-91)/6, j=(a-91)-row*6, y=29+row*52;
+        if(j<4)glyph(5+12*j,y+6,labels[row][j],accent[row],BG,24,0);
+        else if(j==4)glyph(111,y+6,row==3?'C':'%',accent[row],BG,24,0);
+        else if(row==3) {
+            fill(accent[row],107,y+6,110,y+9);
+            fill(BG,108,y+7,109,y+8);
+        }
+        s.setup++;
+        return;
+    }
+    unsigned row=s.i, y=29+row*52;
+    if(s.task==0) {
+        if(s.wanted[row]==s.shown[row]) {s.i=(row+1)&3; return;}
+        s.drawing=s.wanted[row];
+    }
+    unsigned n=s.drawing;
+    if(s.task<3) {
+        unsigned pos=s.task, tens=n/10;
+        unsigned ch=pos==0 ? (n>=100?'1':' ') :
+            pos==1 ? (n>=10?'0'+tens%10:' ') : '0'+n%10;
+        glyph(56+16*pos,y+2,ch,WHITE,BG,32,0);
+        s.task++;
+    } else {
+        unsigned w=(n>100?100:n)*123/100;
+        if(w)fill(accent[row],6,y+38,5+w,y+40);
+        if(w<123)fill(TRACK,6+w,y+38,128,y+40);
+        s.shown[row]=n;
+        s.i=(row+1)&3;
+        s.task=0;
+    }
+}
+
+void service(void) {
+    if(!enabled() && !s.return_home){CALL(0x104e0);return;}
+    if(s.active && (READY!=1 || SCREEN!=1 || CTX==5))leave();
+    if(!s.active) {
+        if(s.return_home && READY && SCREEN==1 && CTX!=5)CALL(0xfe96);
+        s.return_home=0;
+        CALL(0x104e0);
+        return;
+    }
+    /* While the PC owns the home page, discard queued UI redraws.
+       Stop, timeout and device mode changes restore stock handling. */
+    volatile u8 *queue=(volatile u8*)0x20000234;
+    u8 tail=queue[1];
+    if(tail<50 && queue[2]!=tail) {queue[2]=tail; s.events++;}
+    if(CTX==0)draw();
+}
+void painter(void) {
+    if(!enabled() || !s.active)CALL(0xedfa);
+    /* Home-page redraw commands accumulate as the clock advances. Retire
+       them while streaming. 0xfe96 rebuilds the home queue on exit. */
+    else if(SCREEN==1) BYTE(0x20000219)=BYTE(0x20000218);
+}
+__attribute__((section(".entries"),used))
+void (*const functions[])(void)={poll,tick,service,painter};
+

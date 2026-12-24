@@ -1,0 +1,77 @@
+[
+  {
+    "offset": "0x1a010",
+    "amd": 181,
+    "nvidia": 42
+  },
+  {
+    "offset": "0x1a011",
+    "amd": 180,
+    "nvidia": 181
+  },
+  {
+    "offset": "0x1aa28",
+    "amd": 82,
+    "nvidia": 80
+  },
+  {
+    "offset": "0x1aa29",
+    "amd": 88,
+    "nvidia": 67
+  },
+  {
+    "offset": "0x1aa2b",
+    "amd": 57,
+    "nvidia": 77
+  },
+  {
+    "offset": "0x1aa2c",
+    "amd": 48,
+    "nvidia": 79
+  },
+  {
+    "offset": "0x1aa2d",
+    "amd": 55,
+    "nvidia": 78
+  },
+  {
+    "offset": "0x1aa2e",
+    "amd": 48,
+    "nvidia": 73
+  },
+  {
+    "offset": "0x1aa2f",
+    "amd": 32,
+    "nvidia": 84
+  },
+  {
+    "offset": "0x1aa30",
+    "amd": 88,
+    "nvidia": 79
+  },
+  {
+    "offset": "0x1aa31",
+    "amd": 84,
+    "nvidia": 82
+  },
+  {
+    "offset": "0x1acd0",
+    "amd": 10,
+    "nvidia": 245
+  },
+  {
+    "offset": "0x1acd1",
+    "amd": 170,
+    "nvidia": 169
+  },
+  {
+    "offset": "0x1acd2",
+    "amd": 50,
+    "nvidia": 203
+  },
+  {
+    "offset": "0x1acd3",
+    "amd": 103,
+    "nvidia": 204
+  }
+]

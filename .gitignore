@@ -1,0 +1,17 @@
+*.bin
+*.zip
+*.exe
+*.dll
+*.pyd
+*.log
+*.pyc
+__pycache__/
+.venv/
+.env*
+live.txt
+trace.txt
+stop.flag
+*.png
+*.lnk
+.vscode/
+.idea/

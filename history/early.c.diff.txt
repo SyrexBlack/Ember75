@@ -1,0 +1,19 @@
+--- RC3/early.c
++++ RC4-AMD/early.c
+@@ -23,14 +23,14 @@
+     __asm__ volatile ("mrs %0, primask\n cpsid i" : "=r"(irq) :: "memory");
+     if(!(FLAGS&1u)) {
+         FIFO[0]='S';FIFO[1]='7';FIFO[2]='5';FIFO[3]='R';
+-        FIFO[4]='C';FIFO[5]='3';FIFO[6]='U';FIFO[7]='S';
++        FIFO[4]='C';FIFO[5]='4';FIFO[6]='U';FIFO[7]='S';
+         FIFO[8]='B';FIFO[9]=(u8)bad;
+     }
+     __asm__ volatile ("msr primask, %0" :: "r"(irq) : "memory");
+     /* Leave interrupts enabled during the wait. Keep watchdog serviced. */
+     for(u32 i=0;i<4500u || bad;i++) WAIT(1);
+     __asm__ volatile ("mrs %0, primask\n cpsid i" : "=r"(irq) :: "memory");
+-    if(!(FLAGS&1u) && FIFO[0]=='S' && FIFO[5]=='3') {
++    if(!(FLAGS&1u) && FIFO[0]=='S' && FIFO[5]=='4') {
+         for(u32 i=0;i<10;i++) FIFO[i]=0;
+         FLAGS &= ~2u;
+     }

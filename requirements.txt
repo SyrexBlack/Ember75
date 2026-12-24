@@ -1,0 +1,6 @@
+hidapi==0.16.0
+psutil==7.2.2
+pywin32==311
+unicorn==2.1.4
+Pillow==12.3.0
+nvidia-ml-py==13.620.70
