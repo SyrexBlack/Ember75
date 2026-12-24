@@ -1,10 +1,16 @@
-"""Reproduce the two images locally from the owner's V1.10. No device I/O."""
+"""Reproduce the two images locally from pinned V1.10. No device I/O."""
 import hashlib,importlib.util,json
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent
 RC3='74b0c9488bffee76a83762a8613f3ea27ed0ee7d63ccffbf6e9a9526bde18dcf'
 RC4='d783ea3fb6d3a38ffd7aec4f7ae719d991d638f0005265c9df0a6bf2f361d61a'
 def main():
+    import argparse
+    from stock_v110 import ensure
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--offline',action='store_true',help='Require a local BASE, never download')
+    args=parser.parse_args()
+    ensure(ROOT/'S75-V110-BASE.bin',args.offline)
     pending=[]
     for label,folder,pin in [('RC3',ROOT/'rc3',RC3),('RC4',ROOT,RC4)]:
         spec=importlib.util.spec_from_file_location('image_'+label,folder/'src/image.py')

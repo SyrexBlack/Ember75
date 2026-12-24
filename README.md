@@ -22,9 +22,21 @@
 
 Этот выпуск повторяет порядок **V1.10 → RC3 → RC4 NVIDIA** с отдельным решением владельца перед каждой записью. Прямой установки нет. Физически ранее проверяли путь до RC4 AMD другими скриптами. Текущий двухэтапный установщик на устройстве не испытывался.
 
-## Начни с локальной проверки
+## Для ИИ-агента · начни здесь
 
-В публичном репозитории есть исходники обеих версий и скомпилированные модули расширения. Заводской образ и содержащие его полные прошивки не публикуются. Нужен собственный исходный файл `S75-V110-BASE.bin` длиной 262144 байта в корневой папке.
+Прочитай [AGENT-RU.md](AGENT-RU.md) целиком. Скачай или клонируй проект в новую постоянную папку. Выполни только подготовку и диагностику из глав 1–2. Покажи владельцу результаты. **Ссылка не разрешает сброс или прошивку.** Получи отдельное согласие на сброс и на каждый этап записи.
+
+## Подготовка одной командой
+
+В Windows x64 из корня проекта с Python 3.12 и системным curl.exe запусти
+
+~~~powershell
+py -3.12 -B prepare.py
+~~~
+
+Если BASE отсутствует, [скрипт загрузки](stock_v110.py) получает [архив S75 Pro S1-2808 V1.10](https://mykeeb.com/wp-content/uploads/2026/10/aula-s75pro-s1-2808-3mode-display-firmware-v1.10.zip) со стороннего сайта MyKeeb. ZIP и EXE обрабатываются в памяти. EXE не запускается. Программа проверяет SHA-256 архива, обновлятора и ресурса 4000, сохраняет BASE и собирает RC3 и RC4 NVIDIA. К клавиатуре эта команда не обращается.
+
+Если BASE уже есть, сеть не используется. Параметр --offline запрещает скачивание даже при отсутствии файла. При несовпадении хеша остановись. Не заменяй файл другой ревизией. Полные образы в GitHub не публикуются. Ожидаемый хеш BASE
 
 ```text
 SHA-256  bcc5f633d21f6219b9eebfec2c00b76a4f6bc3246babbe2e157478b26398d598
@@ -33,7 +45,7 @@ SHA-256  bcc5f633d21f6219b9eebfec2c00b76a4f6bc3246babbe2e157478b26398d598
 Следующие команды не обращаются к клавиатуре. Выполняй их в корне распакованного проекта. Остановись при первой ошибке.
 
 ```powershell
-py -3.12 -B prepare.py
+py -3.12 -B prepare.py --offline
 py -3.12 -B audit.py
 ```
 
@@ -50,7 +62,7 @@ py -3.12 -B audit.py
 
 ## English
 
-Experimental USB firmware and Windows companion for a specific AULA S75 Pro V1.10. Bring your own exact stock image. The public download only includes extension modules and source. Both programming stages erase user flash. Stage one removes CS1 read protection. USB rollback is unproven. The NVIDIA build and staged installer have passed offline checks only. Read the [Russian guide](AGENT-RU.md) before any device operation.
+Experimental USB firmware and Windows companion for a specific AULA S75 Pro V1.10. Run prepare.py on Windows to retrieve the pinned third-party V1.10 archive and extract the verified image without executing the updater. The public download only includes extension modules and source. Both programming stages erase user flash. Stage one removes CS1 read protection. USB rollback is unproven. The NVIDIA build and staged installer have passed offline checks only. Read the [Russian guide](AGENT-RU.md) before any device operation.
 
 ## Источники и права
 
