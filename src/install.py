@@ -63,7 +63,7 @@ def rescue(stage,target):
   except (ValueError,OSError):continue
   try:a=bytes(d.get_feature_report(0,65))[1:]
   except OSError:d.close();continue
-  if a==(b'S75RC3USB' if stage==3 else (b'S75RC7USB' if stage==7 else b'S75RC4USB'))+bytes(55):
+  if a==(b'S75RC3USB' if stage==3 else (b'S75RC7USB' if stage in (7,8) else b'S75RC4USB'))+bytes(55):
    print('BEACON',i)
    d=rom(d)
    try:verify(d,target,True);cmd(d,7);print('RESCUE PASS')
@@ -78,12 +78,14 @@ def main():
   require(hashlib.sha256(raw).hexdigest()==pin and sum(struct.unpack('<131072H',raw))%65536==total)
  upgrades={
   'amd':('rc7','984975cc21e5a21c1d40e9cb6ea9b7bf5262442b6e1337788442cd5d76552f82',0xd13a,(0xea91,0x07bd,0x4f08)),
-  'nvidia':('rc7-nvidia','098cd146983c61ee0ee4c6e8bf3e8d23e8b10a8042daaadb6250948b1728c6e8',0xaf74,(0x98b7,))}
+  'nvidia':('rc7-nvidia','098cd146983c61ee0ee4c6e8bf3e8d23e8b10a8042daaadb6250948b1728c6e8',0xaf74,(0x98b7,)),
+  'amd8':('rc8','5be5d7f4b967b0e690c8b7404b21a343f8d24cd3a223fa9f746e5c50c0479f52',0x7408,(0xd13a,)),
+  'nvidia8':('rc8-nvidia','01c69b3015deaaa24795ad7bf26d754ebfed06416bc331e393a35b3a49f53b06',0x5242,(0xaf74,))}
  for folder,pin,total,_ in upgrades.values():
-  raw=(ROOT/folder/'S75-V110-PANEL-RC7.bin').read_bytes()
+  raw=(ROOT/folder/f'S75-V110-PANEL-{folder[:3].upper()}.bin').read_bytes()
   require(hashlib.sha256(raw).hexdigest()==pin and sum(struct.unpack('<131072H',raw))%65536==total)
  if sys.argv[1:]==['offline']:
-  print('RC3, RC4 and both RC7 targets pinned. 4096 blocks each.');return
+  print('RC3, RC4 and both RC7 and RC8 targets pinned. 4096 blocks each.');return
  require(len(sys.argv)>=2)
  upgrade=sys.argv[1] in ('probe-upgrade','upgrade')
  if upgrade:
@@ -97,14 +99,14 @@ def main():
  f,target,current=(f3,D855,D62F) if stage==3 else (f4,NVIDIA,D855)
  blocks=[f[i:i+64] for i in range(0,len(f),64)]
  if upgrade:
-  stage=7
-  f=(ROOT/folder/'S75-V110-PANEL-RC7.bin').read_bytes()
+  stage=int(folder[2])
+  f=(ROOT/folder/f'S75-V110-PANEL-{folder[:3].upper()}.bin').read_bytes()
   require(hashlib.sha256(f).hexdigest()==pin)
   target=struct.pack('<H',total)
   current=struct.pack('<H',source)
   blocks=[f[i:i+64] for i in range(0,len(f),64)]
-  print('Expected %04X -> RC7 %04X'%(source,total))
-  if sys.argv[2]=='amd':
+  print('Expected %04X -> RC%d %04X'%(source,stage,total))
+  if sys.argv[2] in ('amd','amd8'):
    import importlib.util
    spec=importlib.util.spec_from_file_location('amd_metrics',ROOT/folder/'src/metrics.py')
    mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod)
@@ -118,7 +120,7 @@ def main():
  require(len(blocks)==4096 and len(normal())==1 and not loaders())
  require(hid.__version__=='0.16.0')
  with exact_device() as io:
-  if stage in (4,7):
+  if stage in (4,7,8):
    packet=bytes([4,125,3,0,80,67,2,37])+bytes(56)
    io.set_report(packet);time.sleep(.07)
    require(io.get_report()==packet[:3]+bytes([1])+packet[4:12]+(b'PC03' if stage==4 else b'PC04')+bytes(48))
@@ -132,7 +134,7 @@ def main():
   require(io.get_report()[:4]==bytes([4,2,0,1]) and a==f[0x8f80:0x8fc0])
  if mode in ('rc3','rc4','upgrade'):
   token='ERASE-S75-CS0-RC3' if stage==3 else 'ERASE-S75-RC3-TO-RC4'
-  if upgrade:token='ERASE-%04X-TO-RC7-%04X'%(source,total)
+  if upgrade:token='ERASE-%04X-TO-RC%d-%04X'%(source,stage,total)
   print('Erase user flash. Preserve FFFF.', 'CS1 -> CS0' if stage==3 else 'Keep CS0')
   require(input('Type '+token+': ')==token)
  d=rom(device())

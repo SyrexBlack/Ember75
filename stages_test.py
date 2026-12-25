@@ -7,7 +7,7 @@ from install import before,STOCK_CS,OPEN_CS
 from image import verified,stock,check
 from model import Model
 from metrics import report
-for stage,expected in [(3,STOCK_CS),(4,OPEN_CS),(7,OPEN_CS)]:
+for stage,expected in [(3,STOCK_CS),(4,OPEN_CS),(7,OPEN_CS),(8,OPEN_CS)]:
     for info in (STOCK_CS,OPEN_CS,expected[:4]+bytes(4),bytes(8)):
         try:before(bytes(8)+info,stage)
         except RuntimeError:check(info!=expected,'incorrect refusal')

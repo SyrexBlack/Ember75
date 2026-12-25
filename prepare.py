@@ -16,7 +16,9 @@ def main():
         ('RC5',ROOT/'rc5','b9a3c4130a313f3080ba9f9cd21d5aad02de377d60c453cb8e2343ca0c0cd8fb'),
         ('RC6',ROOT/'rc6','5b3f241ab5ad8d5ed2f3a8b5692f9f2a091c0e655aaa01314518678be41cb263'),
         ('RC7',ROOT/'rc7','984975cc21e5a21c1d40e9cb6ea9b7bf5262442b6e1337788442cd5d76552f82'),
-        ('RC7-NVIDIA',ROOT/'rc7-nvidia','098cd146983c61ee0ee4c6e8bf3e8d23e8b10a8042daaadb6250948b1728c6e8')]:
+        ('RC7-NVIDIA',ROOT/'rc7-nvidia','098cd146983c61ee0ee4c6e8bf3e8d23e8b10a8042daaadb6250948b1728c6e8'),
+        ('RC8',ROOT/'rc8','5be5d7f4b967b0e690c8b7404b21a343f8d24cd3a223fa9f746e5c50c0479f52'),
+        ('RC8-NVIDIA',ROOT/'rc8-nvidia','01c69b3015deaaa24795ad7bf26d754ebfed06416bc331e393a35b3a49f53b06')]:
         spec=importlib.util.spec_from_file_location('image_'+label,folder/'src/image.py')
         mod=importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)

@@ -2,11 +2,13 @@
 
 # Ember75 · огонь на клавишах, показатели на экране
 
-[RC7 · запуск по радио](RC7-RU.md) · [V1.10 → RC3 → RC4](AGENT-RU.md) · [English](#english)
+[**RC8 · установка и запуск**](RC8-RU.md) · [RC7 · запуск по радио](RC7-RU.md) · [V1.10 → RC3 → RC4](AGENT-RU.md) · [English](#english)
 
 **AULA S75 Pro V1.10 · USB + 2.4 ГГц · Windows x64 · AMD / NVIDIA**
 
 Искры поднимаются от нижних рядов к функциональным клавишам. На экране меняются CPU, RAM, GPU и температура. По радио компьютер отправляет четыре показателя примерно раз в секунду, а контроллер сам рисует пламя на 80 клавишах.
+
+**RC8 · «Костёр» по USB без потока RGB.** Огонь рисует сама клавиатура. После подготовки открой Start-USB.cmd в [rc8](rc8) для AMD или [rc8-nvidia](rc8-nvidia) для NVIDIA. [Инструкция для агента →](RC8-RU.md)
 
 **Уже установлена RC7?** После подготовки запусти Start-radio.cmd из папки [rc7](rc7) для AMD или [rc7-nvidia](rc7-nvidia) для NVIDIA. Подключи родной приёмник и выбери 2.4G. Для режима без огня есть Monitor-only.cmd. [Как переключаться](RC7-RU.md#запуск-без-кабеля).
 
@@ -15,6 +17,8 @@
 
 | Версия | Сумма | Результат |
 |---|---|---|
+| **RC8 AMD** | 7408 | USB, локальное пламя и экран, проверен ранний вход в ROM |
+| **RC8 NVIDIA** | 5242 | NVML, локальное пламя, проверка на модели |
 | **RC7 AMD** | D13A | На одном экземпляре подтверждены беспроводные огонь без ряби и мониторинг, USB и ранний вход в ROM |
 | **RC7 NVIDIA** | AF74 | PC MONITOR и NVML. Сборка и эмуляция, без физического испытания |
 | RC6 | 4F08 | Архив конфликта двух обработчиков RGB |
@@ -25,7 +29,7 @@
 
 ## Для ИИ-агента · начни здесь
 
-Сначала прочитай [RC7-RU.md](RC7-RU.md) и [AGENT-RU.md](AGENT-RU.md). Проверь установленную версию. Не начинай со сброса уже прошитой клавиатуры. Скачай или клонируй проект в новую постоянную папку. Выполни только подготовку и диагностику для подходящего профиля. Покажи владельцу результаты. **Ссылка не разрешает сброс или прошивку.** Получи отдельное согласие на сброс и на каждый этап записи.
+Сначала прочитай [RC8-RU.md](RC8-RU.md), [RC7-RU.md](RC7-RU.md) и [AGENT-RU.md](AGENT-RU.md). Проверь установленную версию. Не начинай со сброса уже прошитой клавиатуры. Скачай или клонируй проект в новую постоянную папку. Выполни только подготовку и диагностику для подходящего профиля. Покажи владельцу результаты. **Ссылка не разрешает сброс или прошивку.** Получи отдельное согласие на сброс и на каждый этап записи.
 
 ## Подготовка одной командой
 
@@ -35,7 +39,7 @@
 py -3.12 -B prepare.py
 ~~~
 
-Если BASE отсутствует, [скрипт загрузки](stock_v110.py) получает [архив S75 Pro S1-2808 V1.10](https://mykeeb.com/wp-content/uploads/2026/10/aula-s75pro-s1-2808-3mode-display-firmware-v1.10.zip) со стороннего сайта MyKeeb. ZIP и EXE обрабатываются в памяти. EXE не запускается. Программа проверяет SHA-256 архива, обновлятора и ресурса 4000, сохраняет BASE и собирает шесть образов от RC3 до обеих RC7. К клавиатуре эта команда не обращается.
+Если BASE отсутствует, [скрипт загрузки](stock_v110.py) получает [архив S75 Pro S1-2808 V1.10](https://mykeeb.com/wp-content/uploads/2026/10/aula-s75pro-s1-2808-3mode-display-firmware-v1.10.zip) со стороннего сайта MyKeeb. ZIP и EXE обрабатываются в памяти. EXE не запускается. Программа проверяет SHA-256 архива, обновлятора и ресурса 4000, сохраняет BASE и собирает восемь образов от RC3 до обеих RC8. К клавиатуре эта команда не обращается.
 
 Если BASE уже есть, сеть не используется. Параметр --offline запрещает скачивание даже при отсутствии файла. При несовпадении хеша остановись. Не заменяй файл другой ревизией. Полные образы в GitHub не публикуются. Ожидаемый хеш BASE
 
@@ -63,7 +67,7 @@ py -3.12 -B audit.py
 
 ## English
 
-Experimental USB firmware and Windows companion for a specific AULA S75 Pro V1.10. Run prepare.py on Windows to retrieve the pinned third-party V1.10 archive and extract the verified image without executing the updater. The public download only includes extension modules and source. RC7 supports wired and 2.4 GHz telemetry with on-device fire. Each programming stage erases user flash. Stage one removes CS1 read protection. USB rollback is unproven. RC7 AMD was tested on one keyboard. The NVIDIA build and public installer have offline checks only. Read the [Russian guide](RC7-RU.md) before any device operation.
+Experimental USB firmware and Windows companion for a specific AULA S75 Pro V1.10. Run prepare.py on Windows to retrieve the pinned third-party V1.10 archive and extract the verified image without executing the updater. The public download only includes extension modules and source. RC8 adds on-device fire over USB and retains the RC7 radio protocol. Each programming stage erases user flash. Stage one removes CS1 read protection. USB rollback is unproven. RC8 AMD was tested on one keyboard. The NVIDIA build and public installer have offline checks only. Read the [Russian guide](RC8-RU.md) before any device operation.
 
 ## Источники и права
 
