@@ -15,3 +15,7 @@ stop.flag
 *.lnk
 .vscode/
 .idea/
+
+radio.txt
+radio.stop
+*.err

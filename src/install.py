@@ -63,7 +63,7 @@ def rescue(stage,target):
   except (ValueError,OSError):continue
   try:a=bytes(d.get_feature_report(0,65))[1:]
   except OSError:d.close();continue
-  if a==(b'S75RC3USB' if stage==3 else b'S75RC4USB')+bytes(55):
+  if a==(b'S75RC3USB' if stage==3 else (b'S75RC7USB' if stage==7 else b'S75RC4USB'))+bytes(55):
    print('BEACON',i)
    d=rom(d)
    try:verify(d,target,True);cmd(d,7);print('RESCUE PASS')
@@ -76,14 +76,41 @@ def main():
  f3=(ROOT/'rc3/S75-V110-PANEL-RC3.bin').read_bytes()
  for raw,pin,total in [(f3,'74b0c9488bffee76a83762a8613f3ea27ed0ee7d63ccffbf6e9a9526bde18dcf',0xd855),(f4,'d783ea3fb6d3a38ffd7aec4f7ae719d991d638f0005265c9df0a6bf2f361d61a',0x98b7)]:
   require(hashlib.sha256(raw).hexdigest()==pin and sum(struct.unpack('<131072H',raw))%65536==total)
+ upgrades={
+  'amd':('rc7','984975cc21e5a21c1d40e9cb6ea9b7bf5262442b6e1337788442cd5d76552f82',0xd13a,(0xea91,0x07bd,0x4f08)),
+  'nvidia':('rc7-nvidia','098cd146983c61ee0ee4c6e8bf3e8d23e8b10a8042daaadb6250948b1728c6e8',0xaf74,(0x98b7,))}
+ for folder,pin,total,_ in upgrades.values():
+  raw=(ROOT/folder/'S75-V110-PANEL-RC7.bin').read_bytes()
+  require(hashlib.sha256(raw).hexdigest()==pin and sum(struct.unpack('<131072H',raw))%65536==total)
  if sys.argv[1:]==['offline']:
-  print('Both images pinned. 4096 blocks each.');return
- require(len(sys.argv)==2 and sys.argv[1] in ('probe','rc3','probe-rc3','rc4'))
+  print('RC3, RC4 and both RC7 targets pinned. 4096 blocks each.');return
+ require(len(sys.argv)>=2)
+ upgrade=sys.argv[1] in ('probe-upgrade','upgrade')
+ if upgrade:
+  require(len(sys.argv)==4 and sys.argv[2] in upgrades)
+  folder,pin,total,sources=upgrades[sys.argv[2]]
+  source=int(sys.argv[3],16)
+  require(source in sources)
+ else:require(len(sys.argv)==2 and sys.argv[1] in ('probe','rc3','probe-rc3','rc4'))
  mode=sys.argv[1]
  stage=3 if mode in ('probe','rc3') else 4
  f,target,current=(f3,D855,D62F) if stage==3 else (f4,NVIDIA,D855)
  blocks=[f[i:i+64] for i in range(0,len(f),64)]
- from metrics import sample
+ if upgrade:
+  stage=7
+  f=(ROOT/folder/'S75-V110-PANEL-RC7.bin').read_bytes()
+  require(hashlib.sha256(f).hexdigest()==pin)
+  target=struct.pack('<H',total)
+  current=struct.pack('<H',source)
+  blocks=[f[i:i+64] for i in range(0,len(f),64)]
+  print('Expected %04X -> RC7 %04X'%(source,total))
+  if sys.argv[2]=='amd':
+   import importlib.util
+   spec=importlib.util.spec_from_file_location('amd_metrics',ROOT/folder/'src/metrics.py')
+   mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod)
+   sample=mod.sample
+  else:from metrics import sample
+ else:from metrics import sample
  stream=sample()
  try:print("CPU RAM GPU TEMP",next(stream))
  finally:stream.close()
@@ -91,10 +118,10 @@ def main():
  require(len(blocks)==4096 and len(normal())==1 and not loaders())
  require(hid.__version__=='0.16.0')
  with exact_device() as io:
-  if stage==4:
+  if stage in (4,7):
    packet=bytes([4,125,3,0,80,67,2,37])+bytes(56)
    io.set_report(packet);time.sleep(.07)
-   require(io.get_report()==packet[:3]+bytes([1])+packet[4:12]+b'PC03'+bytes(48))
+   require(io.get_report()==packet[:3]+bytes([1])+packet[4:12]+(b'PC03' if stage==4 else b'PC04')+bytes(48))
   io.set_report(bytes([4,5])+bytes(6)+bytes([1])+bytes(55))
   time.sleep(.075)
   a=io.get_report()
@@ -103,8 +130,9 @@ def main():
   time.sleep(.06);io.get_report()
   io.set_report(bytes([4,2])+bytes(62));time.sleep(.06)
   require(io.get_report()[:4]==bytes([4,2,0,1]) and a==f[0x8f80:0x8fc0])
- if mode in ('rc3','rc4'):
+ if mode in ('rc3','rc4','upgrade'):
   token='ERASE-S75-CS0-RC3' if stage==3 else 'ERASE-S75-RC3-TO-RC4'
+  if upgrade:token='ERASE-%04X-TO-RC7-%04X'%(source,total)
   print('Erase user flash. Preserve FFFF.', 'CS1 -> CS0' if stage==3 else 'Keep CS0')
   require(input('Type '+token+': ')==token)
  d=rom(device())

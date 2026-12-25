@@ -1,0 +1,58 @@
+{
+  "application": "AULA-S75Pro 0c45:800a bcdDevice 0110, lab RC5",
+  "length": 262144,
+  "stock_sha256": "bcc5f633d21f6219b9eebfec2c00b76a4f6bc3246babbe2e157478b26398d598",
+  "rc_sha256": "b9a3c4130a313f3080ba9f9cd21d5aad02de377d60c453cb8e2343ca0c0cd8fb",
+  "module_sha256": "4537345b838831a76234ed4e007dd783e2c0e6841758d3e484f8e7ed48218818",
+  "stock_sum_u16le_mod_65536": "0xd100",
+  "rc_sum_u16le_mod_65536": "0x7bd",
+  "early_offset": "0x1ac00",
+  "startup_site": "0x77a",
+  "early_size": 212,
+  "early_sha256": "365754b53808bc3ef3ea3b4cce00598b20972cf7f6734da18187a083788c04ad",
+  "calls": [
+    {
+      "site": "0x36e",
+      "original": "0x45fe",
+      "replacement": "0x1a018",
+      "before": "04f046f9",
+      "after": "19f053fe"
+    },
+    {
+      "site": "0x44c",
+      "original": "0x4646",
+      "replacement": "0x1a2cc",
+      "before": "04f0fbf8",
+      "after": "19f03eff"
+    },
+    {
+      "site": "0x7c8",
+      "original": "0x104e0",
+      "replacement": "0x1a318",
+      "before": "0ff08afe",
+      "after": "19f0a6fd"
+    },
+    {
+      "site": "0x7cc",
+      "original": "0xedfa",
+      "replacement": "0x1a3c8",
+      "before": "0ef015fb",
+      "after": "19f0fcfd"
+    },
+    {
+      "site": "0x4d0c",
+      "original": "0x5968",
+      "replacement": "0x1a40c",
+      "before": "00f02cfe",
+      "after": "15f07efb"
+    }
+  ],
+  "clear_size_offset": "0x19bec",
+  "clear_before": "0x2ba8",
+  "clear_after": "0x2bc8",
+  "ram_start": "0x20002e68",
+  "ram_reserved": 32,
+  "module_offset": "0x1a000",
+  "module_size": 2640,
+  "changed_bytes": 2849
+}
